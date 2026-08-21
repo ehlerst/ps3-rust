@@ -83,6 +83,8 @@ jobs:
         with:
           target: ${{ matrix.target }}
           args: "--release"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Package (Unix)
         if: runner.os != 'Windows'
