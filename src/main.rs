@@ -2,6 +2,7 @@ mod client;
 mod config;
 mod dashboard;
 mod ftp;
+mod monitor;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
@@ -29,6 +30,36 @@ struct Cli {
 enum Commands {
     #[command(about = "Display formatted real-time system dashboard (Thermals, Fan, Storage, Uptime)")]
     Status,
+
+    #[command(about = "Launch continuous live TUI monitor with animated thermal gauges (like top/htop)")]
+    Top {
+        #[arg(short = 'i', long, default_value = "1", help = "Update interval in seconds")]
+        interval: u64,
+    },
+
+    #[command(about = "Play a console buzzer sound/chime")]
+    Beep {
+        #[arg(default_value = "double", help = "Sound type: single, double, triple, trophy, ok, error")]
+        sound: String,
+    },
+
+    #[command(about = "Tune fan speed or dynamic cooling target temperature")]
+    Fan {
+        #[arg(help = "Fan speed/mode: auto, syscon, or percentage (e.g. 35, 45%)")]
+        mode: Option<String>,
+
+        #[arg(long, help = "Set dynamic cooling max target temperature in Celsius (e.g. 65)")]
+        target: Option<u32>,
+    },
+
+    #[command(about = "Control front console LED status indicators")]
+    Led {
+        #[arg(help = "LED color: green, red, yellow")]
+        color: String,
+
+        #[arg(default_value = "on", help = "Mode: on, off, blink, slow")]
+        mode: String,
+    },
 
     #[command(about = "List remote files on PS3 storage")]
     Ls {
@@ -109,6 +140,37 @@ async fn main() -> Result<()> {
         Commands::Status => {
             let status = client.get_status().await?;
             dashboard::print_dashboard(&status);
+        }
+        Commands::Top { interval } => {
+            monitor::run_monitor(&client, interval).await?;
+        }
+        Commands::Beep { sound } => {
+            let snd_id = match sound.to_lowercase().as_str() {
+                "single" | "1" => 1,
+                "double" | "2" => 2,
+                "triple" | "3" => 3,
+                "trophy" | "5" => 5,
+                "ok" | "8" => 8,
+                "error" | "9" => 9,
+                _ => 2,
+            };
+            client.beep(snd_id).await?;
+            println!("Console chime ({}) played!", sound);
+        }
+        Commands::Fan { mode, target } => {
+            if let Some(t) = target {
+                client.set_fan_target_temp(t).await?;
+                println!("Dynamic fan target temperature set to {}°C", t);
+            } else if let Some(m) = mode {
+                client.set_fan(&m).await?;
+                println!("Fan control mode set to: {}", m);
+            } else {
+                println!("Usage: ps3 fan <auto|syscon|35%> or ps3 fan --target <celsius>");
+            }
+        }
+        Commands::Led { color, mode } => {
+            client.set_led(&color, &mode).await?;
+            println!("LED {} set to mode: {}", color, mode);
         }
         Commands::Ls { path } => {
             let mut ftp = Ps3Ftp::connect(&cfg.host, cfg.ftp_port, &cfg.user, &cfg.pass)?;

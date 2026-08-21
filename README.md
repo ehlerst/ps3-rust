@@ -4,13 +4,15 @@ A high-performance, asynchronous Rust CLI and SDK for managing PlayStation 3 con
 
 ---
 
-## Features
+## Features (With Real Razzle Dazzle ✨)
 
-* 🚀 **Real-Time Telemetry Dashboard:** Live CPU/RSX thermal sensors, fan speed, memory usage, lifetime power cycles, and mounted homebrew game status with ANSI color thresholds.
-* 📦 **High-Speed Multi-Threaded FTP:** List directories, upload PKGs with animated progress bars (speed, ETA, bytes), download saves, and delete files.
-* 🎮 **Remote Homebrew & Disc Management:** Mount, unmount, and manage homebrew games remotely.
+* 📊 **Live `top` TUI Monitor (`ps3 top`):** Continuous in-place terminal dashboard with real-time ASCII thermal gauges, fan duty bars, uptime clock, and mounted disc telemetry.
+* 🔔 **Console Buzzer & Sound Player (`ps3 beep`):** Play hardware beeps and chimes (`single`, `double`, `triple`, `trophy`, `ok`, `error`).
+* ❄️ **Dynamic Fan Curve Tuner (`ps3 fan`):** Set manual fan speeds (`ps3 fan 40%`) or configure dynamic auto target temperatures (`ps3 fan --target 65`).
+* 💡 **Front LED Indicator Control (`ps3 led`):** Control the front power/LED indicators (`ps3 led green on`, `ps3 led red blink`).
+* 📦 **High-Speed Multi-Threaded FTP:** List directories in styled tables, upload homebrew PKGs with animated progress bars (speed, ETA, bytes), and download saves.
 * 💬 **On-Screen TV Notifications:** Send instant toast popups to your TV screen over the local network.
-* 🔄 **Console Controls:** 1-click clean reboot, power off, and library refresh.
+* 🔄 **Console Controls:** 1-click clean reboot, power off, library refresh, and 1-click Blu-ray ripping.
 
 ---
 
@@ -19,30 +21,32 @@ A high-performance, asynchronous Rust CLI and SDK for managing PlayStation 3 con
 ```bash
 git clone https://github.com/ehlerst/ps3-rust ~/git/ps3-rust
 cd ~/git/ps3-rust
-cargo build --release
-cp target/release/ps3 ~/.local/bin/ps3
+make
+make install
 ```
 
 ---
 
-## Usage
+## Usage Guide
 
-### 1. Real-Time System Dashboard
+### 1. Live Interactive Monitor (Like `top` / `htop`)
 ```bash
-ps3 status
+ps3 top
 ```
 
 Output:
 ```text
 ╔═══════════════════════════════════════════════════════════════════════════╗
-║                    PLAYSTATION 3 SYSTEM DASHBOARD                         ║
+║                  PLAYSTATION 3 LIVE TELEMETRY (TOP)                       ║
 ╠═══════════════════════════════════════════════════════════════════════════╣
 ║ Firmware:     Evilnat 4.93 CEX Cobra 8.5 (Permanent CFW)
 ║ Network:      192.168.1.100 (WLAN) │ MAC: 00:1A:2B:3C:4D:5E
 ╟───────────────────────────────────────────────────────────────────────────╢
-║ Thermals:     CPU: 67°C │ RSX (GPU): 64°C │ Fan: 30%
-║ Storage:      1TB SSHD • 762.6 GB free
-║ RAM Usage:    1,756 KB (XMB)
+║ Cell CPU:     [██████████████░░░░░░] 67°C (Peak: 68°C)
+║ RSX GPU :     [█████████████░░░░░░░] 64°C
+║ Fan Duty:     [██████░░░░░░░░░░░░░░] 30%
+║ Storage :     1TB SSHD • 762.6 GB free
+║ RAM Usg :     1,756 KB (XMB)
 ╟───────────────────────────────────────────────────────────────────────────╢
 ║ Mounted Disc: /dev_hdd0/GAMES/my-homebrew-game.iso
 ╚═══════════════════════════════════════════════════════════════════════════╝
@@ -50,7 +54,27 @@ Output:
 
 ---
 
-### 2. File & Storage Operations
+### 2. Audio & Hardware Controls
+```bash
+# Play console chimes
+ps3 beep trophy
+ps3 beep double
+ps3 beep error
+
+# Control Cooling & Fan Curves
+ps3 fan 40%           # Set manual 40% fan speed
+ps3 fan --target 65   # Maintain target max temp of 65°C
+ps3 fan auto          # Enable dynamic auto fan control
+ps3 fan syscon        # Reset to stock Sony firmware curves
+
+# Front LED Indicator
+ps3 led green on
+ps3 led red blink
+```
+
+---
+
+### 3. File & Storage Operations
 ```bash
 # List remote files on PS3 storage (rendered as a formatted table)
 ps3 ls /dev_hdd0/packages
@@ -69,7 +93,7 @@ ps3 rm /dev_hdd0/packages/old_package.pkg
 
 ---
 
-### 3. Remote Console Control
+### 4. Remote Console Control
 ```bash
 # Send an on-screen toast popup to your TV
 ps3 popup "Homebrew transfer complete!"
@@ -106,11 +130,11 @@ pass = ""
 timeout_secs = 15
 ```
 
-You can update the default PS3 IP address anytime with:
+Update default PS3 host:
 ```bash
 ps3 config --set-host 192.168.1.100
 ```
-Or set the environment variable:
+Or via environment variable:
 ```bash
 export PS3_HOST=192.168.1.100
 ```

@@ -5,8 +5,10 @@ use std::time::Duration;
 #[derive(Debug, Clone)]
 pub struct SystemStatus {
     pub cpu_temp: u32,
+    pub cpu_max: Option<u32>,
     pub rsx_temp: u32,
     pub fan_speed: String,
+    pub fan_percent: u32,
     pub hdd_free: String,
     pub mem_usage: Option<String>,
     pub firmware: String,
@@ -54,7 +56,7 @@ impl Ps3Client {
             .with_context(|| format!("Failed to reach PS3 webMAN at {}", url))?;
         let html = resp.text().await?;
 
-        let cpu_re = Regex::new(r"CPU:\s*([0-9]+)\s*Â?°C")?;
+        let cpu_re = Regex::new(r"CPU:\s*([0-9]+)\s*Â?°C(?:\s*\(MAX:\s*([0-9]+)\s*Â?°C\))?")?;
         let rsx_re = Regex::new(r"RSX:\s*([0-9]+)\s*Â?°C")?;
         let fan_re = Regex::new(r"FAN SPEED:\s*([0-9]+%)(?:\s*\(([0-9a-fxA-FX]+)\))?")?;
         let hdd_re = Regex::new(r"HDD:\s*([0-9\.]+\s*GB free)")?;
@@ -65,11 +67,16 @@ impl Ps3Client {
         let sess_re = Regex::new(r"(\d{2}:\d{2}:\d{2})\s*(?:<br>|\n|\r)\s*\d+d")?;
         let mount_re = Regex::new(r"/dev_bdvd\s*->\s*(/dev_[^\r\n<]+)")?;
 
-        let cpu_temp = cpu_re
-            .captures(&html)
+        let cpu_cap = cpu_re.captures(&html);
+        let cpu_temp = cpu_cap
+            .as_ref()
             .and_then(|c| c.get(1))
             .and_then(|m| m.as_str().parse().ok())
             .unwrap_or(0);
+        let cpu_max = cpu_cap
+            .as_ref()
+            .and_then(|c| c.get(2))
+            .and_then(|m| m.as_str().parse().ok());
 
         let rsx_temp = rsx_re
             .captures(&html)
@@ -82,6 +89,11 @@ impl Ps3Client {
             .and_then(|c| c.get(1))
             .map(|m| m.as_str().to_string())
             .unwrap_or_else(|| "Auto".to_string());
+
+        let fan_percent = fan_speed
+            .trim_end_matches('%')
+            .parse::<u32>()
+            .unwrap_or(30);
 
         let hdd_free = hdd_re
             .captures(&html)
@@ -142,8 +154,10 @@ impl Ps3Client {
 
         Ok(SystemStatus {
             cpu_temp,
+            cpu_max,
             rsx_temp,
             fan_speed,
+            fan_percent,
             hdd_free,
             mem_usage,
             firmware,
@@ -197,6 +211,63 @@ impl Ps3Client {
 
     pub async fn rip_disc(&self) -> Result<()> {
         let url = self.url("copy.ps3/dev_bdvd");
+        self.client.get(&url).send().await?;
+        Ok(())
+    }
+
+    pub async fn beep(&self, sound_id: u8) -> Result<()> {
+        let url = format!("{}?{}", self.url("beep.ps3"), sound_id);
+        self.client.get(&url).send().await?;
+        Ok(())
+    }
+
+    pub async fn set_fan(&self, mode: &str) -> Result<()> {
+        let param = match mode.to_lowercase().as_str() {
+            "syscon" | "default" | "stock" => "fan=0",
+            "auto" | "dynamic" => "fan=255",
+            val if val.ends_with('%') => {
+                let num = val.trim_end_matches('%');
+                return self.set_fan_percent(num).await;
+            }
+            val if val.parse::<u32>().is_ok() => {
+                return self.set_fan_percent(val).await;
+            }
+            _ => "fan=255",
+        };
+        let url = format!("{}?{}", self.url("cpursx.ps3"), param);
+        self.client.get(&url).send().await?;
+        Ok(())
+    }
+
+    pub async fn set_fan_percent(&self, percent_str: &str) -> Result<()> {
+        let pct: u32 = percent_str.parse().unwrap_or(35).clamp(20, 100);
+        let url = format!("{}?fan={}", self.url("cpursx.ps3"), pct);
+        self.client.get(&url).send().await?;
+        Ok(())
+    }
+
+    pub async fn set_fan_target_temp(&self, target_celsius: u32) -> Result<()> {
+        let target = target_celsius.clamp(50, 80);
+        let url = format!("{}?max={}", self.url("cpursx.ps3"), target);
+        self.client.get(&url).send().await?;
+        Ok(())
+    }
+
+    pub async fn set_led(&self, color: &str, mode: &str) -> Result<()> {
+        let mode_code = match mode.to_lowercase().as_str() {
+            "off" | "0" => "0",
+            "on" | "1" => "1",
+            "blink" | "fast" => "2",
+            "slow" => "3",
+            _ => "1",
+        };
+        let color_code = match color.to_lowercase().as_str() {
+            "red" => "0",
+            "green" => "1",
+            "yellow" | "amber" => "2",
+            _ => "1",
+        };
+        let url = format!("{}?color={}&mode={}", self.url("led.ps3mapi"), color_code, mode_code);
         self.client.get(&url).send().await?;
         Ok(())
     }
