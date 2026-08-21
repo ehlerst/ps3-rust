@@ -10,7 +10,7 @@ A high-performance, asynchronous Rust CLI and SDK for managing PlayStation 3 con
 * 🔔 **Console Buzzer & Sound Player (`ps3 beep`):** Play hardware beeps and chimes (`single`, `double`, `triple`, `trophy`, `ok`, `error`).
 * ❄️ **Dynamic Fan Curve Tuner (`ps3 fan`):** Set manual fan speeds (`ps3 fan 40%`) or configure dynamic auto target temperatures (`ps3 fan --target 65`).
 * 💡 **Front LED Indicator Control (`ps3 led`):** Control the front power/LED indicators (`ps3 led green on`, `ps3 led red blink`).
-* 📦 **High-Speed Multi-Threaded FTP:** List directories in styled tables, upload homebrew PKGs with animated progress bars (speed, ETA, bytes), and download saves.
+* 📦 **High-Speed Robust FTP Engine:** Sequential batch directory streaming, auto-retry, auto-reconnection, and animated progress bars (speed, ETA, bytes).
 * 💬 **On-Screen TV Notifications:** Send instant toast popups to your TV screen over the local network.
 * 🔄 **Console Controls:** 1-click clean reboot, power off, library refresh, and 1-click Blu-ray ripping.
 
@@ -80,9 +80,10 @@ ps3 led red blink
 ps3 ls /dev_hdd0/packages
 ps3 ls /dev_hdd0/GAMES
 
-# Upload a homebrew game or package with live progress bar
+# Upload a single file or an entire directory with batch progress & auto-retry
 ps3 put ./my-homebrew-game.pkg /dev_hdd0/packages/
-ps3 put ./my-homebrew-game.iso /dev_hdd0/GAMES/
+ps3 put ./my-packages-dir/ /dev_hdd0/packages/
+ps3 put ./my-homebrew-game.iso /dev_hdd0/PS3ISO/
 
 # Download files or save games from the PS3
 ps3 get /dev_hdd0/home/00000001/savedata/ ./local_backup/
