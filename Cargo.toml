@@ -8,7 +8,7 @@ description = "A powerful, modern Rust CLI and SDK for PlayStation 3 homebrew ma
 [dependencies]
 clap = { version = "4.5", features = ["derive", "env"] }
 tokio = { version = "1.38", features = ["full"] }
-reqwest = { version = "0.12", features = ["json"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 suppaftp = { version = "6.0", default-features = false }
 indicatif = { version = "0.17", features = ["tokio"] }
 colored = "2.1"
