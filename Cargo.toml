@@ -1,0 +1,20 @@
+[package]
+name = "ps3"
+version = "0.1.0"
+edition = "2021"
+authors = ["Tim Ehlers"]
+description = "A powerful, modern Rust CLI and SDK for PlayStation 3 homebrew management (webMAN MOD, FTP, Homebrew, Telemetry)"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive", "env"] }
+tokio = { version = "1.38", features = ["full"] }
+reqwest = { version = "0.12", features = ["json"] }
+suppaftp = { version = "6.0", default-features = false }
+indicatif = { version = "0.17", features = ["tokio"] }
+colored = "2.1"
+comfy-table = "7.1"
+regex = "1.10"
+anyhow = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+toml = "0.8"
+dirs = "5.0"
