@@ -1,9 +1,15 @@
 [package]
-name = "ps3"
+name = "ps3-rust"
 version = "0.1.0"
 edition = "2021"
 authors = ["Tim Ehlers"]
+license = "Apache-2.0"
 description = "A powerful, modern Rust CLI and SDK for PlayStation 3 homebrew management (webMAN MOD, FTP, Homebrew, Telemetry)"
+repository = "https://github.com/ehlerst/ps3-rust"
+
+[[bin]]
+name = "ps3"
+path = "src/main.rs"
 
 [dependencies]
 clap = { version = "4.5", features = ["derive", "env"] }
